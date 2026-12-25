@@ -41,6 +41,12 @@ It includes the following work. Files marked "unchanged" are exactly as their au
    Source:   https://github.com/marcologous/hanken-grotesk
    Licence:  SIL Open Font License 1.1 (text below)
 
+How to check that the program files are the originals
+   Download the two npm packages (npm pack stockfish@18.0.8 chess.js@1.4.0) and compare the SHA-256 of these files:
+   engine/stockfish-18-lite-single.js     5243fd9b276cab7dfe3ad1d43ab9ead73568fac76468c614242977a210c4a391
+   engine/stockfish-18-lite-single.wasm   a8fbc05ec6920b56d7485826dcb02c5ffd2826bcbf751cf973046f237a9096f1
+   lib/chess.js (dist/esm/chess.js)       76c7c34f0e2e9ab076521a5d6fe786a9cce537bb1b6f29d32a9c9970b5b232d2
+
 The example game was played by Paul Morphy against Duke Karl and Count Isouard in Paris in 1858.
 Chess.com is a trademark of its owner. Chess Lookback is not affiliated with, endorsed by or sponsored by Chess.com.
 

@@ -17,13 +17,26 @@ Chess Lookback is a free browser extension. It rates every move with Stockfish 1
 
 ## Install
 
-To run it from this folder in Chrome, Edge, Brave, Opera or Opera GX:
+Chess Lookback runs on a computer, in Chrome, Edge, Brave, Opera or Opera GX.
 
-1. Download this repository and unpack it.
-2. Open `chrome://extensions` (in Opera, `opera://extensions`) and turn on Developer mode.
-3. Choose **Load unpacked** and pick the folder that holds `manifest.json`.
+1. Click the green **Code** button at the top of this page, then **Download ZIP**.
+2. Unzip the file and put the folder where it can stay, for example in Documents. The browser runs the extension from this folder, so it stops working if you move or delete the folder.
+3. Open `chrome://extensions` (in Opera `opera://extensions`, in Edge `edge://extensions`) and turn on **Developer mode**. Leave it on. If you turn it off, the browser can turn off this extension too.
+4. Click **Load unpacked** and pick the folder that has `manifest.json` directly inside it. After unzipping, that folder is often inside another one with the same name.
+
+If you use Git, you can run `git clone https://github.com/Kartik-2323/chess-lookback.git` instead of steps 1 and 2.
 
 There is no build step. The files here are the extension.
+
+### Update
+
+An extension installed this way does not update by itself. To get a newer version:
+
+1. Download the ZIP again and unzip it.
+2. Copy the new files over the old ones, in the same folder as before. With Git, run `git pull` in the folder instead.
+3. On the extensions page, click the reload arrow on the Chess Lookback card.
+
+Your reviews stay, as long as the folder keeps its name and place. To keep a copy of them, use **Back up** on the Progress screen.
 
 ## Use it
 
@@ -36,6 +49,10 @@ You can paste a finished game from any chess site.
 ## Privacy
 
 The extension asks for no browser permissions. It contacts one address, `api.chess.com`, to ask for your public finished games, and its security policy blocks every other address. Everything else stays on your computer. See [PRIVACY.md](PRIVACY.md).
+
+## Security
+
+[SECURITY.md](SECURITY.md) says what the extension can reach, how to check its files and how to report a problem.
 
 ## Fair play
 
