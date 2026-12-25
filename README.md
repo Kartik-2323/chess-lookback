@@ -14,6 +14,7 @@ Chess Lookback is a free browser extension. It rates every move with Stockfish 1
 - Shows each player's winning chances and accuracy
 - Finds the reasons behind your errors and suggests what to practise
 - Tracks your progress over many games
+- Offers the review right on the Chess.com page when your game is over, if you turn that on
 
 ## Install
 
@@ -42,13 +43,24 @@ Your reviews stay, as long as the folder keeps its name and place. To keep a cop
 
 1. Click the Chess Lookback button in the toolbar.
 2. Enter your Chess.com username and pick a finished game.
-3. For a game you finished a moment ago, choose **Share** under it on Chess.com, open **PGN**, copy it, and click **Paste the game**. In Chess.com's public list, a new game can take from a few minutes to 12 hours to appear.
 
-You can paste a finished game from any chess site.
+You can also paste a finished game from any chess site. On Chess.com, choose **Share** under the game, open **PGN**, copy it, and click **Paste the game**.
+
+### Review button on Chess.com
+
+This button is off until you turn it on. On the Games screen, click **Turn it on** next to "Review button on Chess.com", and choose **Allow** when the browser asks. The browser calls it "Read and change your data on www.chess.com". It uses these words for every extension that shows something on a website.
+
+From then on, a small card in the lower right corner of the Chess.com page offers the review when a game is over. It also appears when you open an older game.
+
+- While you play, it does nothing.
+- A game that has just ended needs about 15 seconds until Chess.com's public list has it.
+- After several rematches in a row against the same player, Chess.com's public lists can be too old. Then paste the game.
+- To see the review without a click, tick **Open by itself after every game**.
+- **Turn it off** takes the permission back.
 
 ## Privacy
 
-The extension asks for no browser permissions. It contacts one address, `api.chess.com`, to ask for your public finished games, and its security policy blocks every other address. Everything else stays on your computer. See [PRIVACY.md](PRIVACY.md).
+When you install it, the extension asks for no access to any website. The review button on Chess.com is your choice and needs access to `www.chess.com` only. All games come from one address, `api.chess.com`, and the security policy of the extension blocks every other address. Everything else stays on your computer. See [PRIVACY.md](PRIVACY.md).
 
 ## Security
 
@@ -56,13 +68,14 @@ The extension asks for no browser permissions. It contacts one address, `api.che
 
 ## Fair play
 
-Chess Lookback only reviews finished games. It does not run on Chess.com's pages, and it refuses a game that has no result yet.
+Chess Lookback only reviews finished games. The card on Chess.com appears after Chess.com itself shows the result, and there is no engine in it. The moves come from Chess.com's public lists, which only hold finished games. A pasted game that has no result yet is refused.
 
 ## Where things are
 
 | File | What it is |
 | --- | --- |
-| `background.js` | Opens the app from the toolbar button |
+| `background.js` | Opens the app from the toolbar button and from the card |
+| `card.js` | The card on Chess.com. It runs only if you turn it on |
 | `app/core.js` | The rating rules: move labels, accuracy, explanations |
 | `app/ui.js` | The page: board, review, games, progress, sound |
 | `app/main.js` | Loads the data and starts the page |

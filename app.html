@@ -59,7 +59,11 @@
 <section id="v-games" hidden aria-label="Games"><div class="pg">
   <div><h2 id="gh">Your finished games</h2><p class="mut" id="gsub"><span id="gsw"></span> <button class="lnk" id="again2">Check again</button></p>
   </div>
-  <div id="now"><div><h3>Just finished a game?</h3><p>On Chess.com, choose Share under the finished game, open PGN and copy it.</p></div><button class="btn" id="pbtn">Paste the game</button></div>
+  <div id="find" hidden><div><h3 id="fit" role="status"></h3><p id="fip"></p><span class="bar" id="fib"><i></i></span></div><button class="btn" id="fia">Try again</button><button class="btn q" id="fix">Stop</button></div>
+  <div id="now">
+    <div><div><h3>Review button on Chess.com</h3><p id="cdt"></p><label class="sw" id="cda" hidden><input type="checkbox" id="cdx">Open the review by itself after every game</label></div><button class="btn" id="cdb">Turn it on</button></div>
+    <div><div><h3>Or paste a finished game</h3><p>On Chess.com, choose Share under the finished game, open PGN and copy it.</p></div><button class="btn q" id="pbtn">Paste the game</button></div>
+  </div>
   <div class="fil" id="gt">
     <label>Time control<select class="fld" id="tc"><option value="">All</option><option value="bullet">Bullet</option><option value="blitz">Blitz</option><option value="rapid">Rapid</option><option value="daily">Daily</option></select></label>
     <label>Show<select class="fld" id="fs"><option value="">All games</option><option value="no">Not reviewed yet</option><option value="yes">Reviewed</option></select></label>
@@ -97,7 +101,8 @@
     <dt>Green arrow</dt><dd>The move that would have been better.</dd>
   </dl>
   <h3>Right after a game</h3>
-  <ol><li>On Chess.com, choose <b>Share</b> under the finished game, open <b>PGN</b> and copy it.</li><li>Click the Chess Lookback button in the browser's toolbar. If it is not there, open the extensions menu next to the address bar and pin it.</li><li>Click <b>Paste the game</b>, or press <span id="gpv">Ctrl+V</span>. The review starts at once.</li></ol>
+  <ol><li>On the Games screen, turn on <b>Review button on Chess.com</b>. You do this only once.</li><li>When a game is over, click <b>Review</b> on the card in the lower right corner of the Chess.com page.</li><li>The review starts by itself. A game that has just ended needs about 15 seconds until Chess.com's public list has it.</li></ol>
+  <p>It also works without that button. On Chess.com, choose <b>Share</b> under the finished game, open <b>PGN</b> and copy it. Then press <span id="gpv">Ctrl+V</span> on this page.</p>
   <p>Your older games are in the list on the Games screen. A new game can take from a few minutes to 12 hours to appear there.</p>
   <h3>What the sounds mean</h3>
   <dl class="rows">

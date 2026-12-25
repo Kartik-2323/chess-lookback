@@ -166,7 +166,7 @@ const me = () => user().toLowerCase();
 const mySide = m => { const u = me(); return !u ? null : m.white.toLowerCase() === u ? 'w' : m.black.toLowerCase() === u ? 'b' : null; };
 
 // a game has the same id whether it came from the list or was pasted
-const idOf = url => { const m = String(url || '').match(/\/game\/(live|daily)\/(\d+)/); return m ? m[1] + '-' + m[2] : null; };
+const idOf = url => { const m = str(url, 300).match(/\/game\/(live|daily)\/(\d{1,15})(?![\w-])/); return m ? m[1] + '-' + m[2] : null; };
 function metaFromApi(g) {
   const r = g.white.result === 'win' ? '1-0' : g.black.result === 'win' ? '0-1' : '1/2-1/2';
   return {
@@ -187,7 +187,7 @@ function metaFromPgn(pgn) {
   const d = (h.EndDate || h.UTCDate || h.Date || '').replace(/\./g, '-'), hm = (h.EndTime || h.UTCTime || '12:00:00').match(/^(\d+):(\d\d):(\d\d)/), t = Date.parse(`${d}T${hm ? hm[1].padStart(2, '0') + ':' + hm[2] + ':' + hm[3] : '12:00:00'}Z`);
   const base = parseInt(h.TimeControl) || 0, inc = +((h.TimeControl || '').split('+')[1] || 0), est = base + 40 * inc;
   const m = cleanMeta({
-    id: idOf(h.Link) || 'p' + Core.hash(parsed.moves.map(m => m.uci).join('') + ' ' + (h.White || '') + (h.Black || '') + d), url: h.Link || null,
+    id: idOf(h.Link) || 'p' + Core.hash(parsed.moves.map(m => m.uci).join('') + ' ' + (h.White || '') + (h.Black || '') + d), url: str(h.Link, 300).replace(/[?#].*$/, '') || null,
     white: h.White && h.White !== '?' ? h.White : 'White', black: h.Black && h.Black !== '?' ? h.Black : 'Black', wr: +h.WhiteElo || null, br: +h.BlackElo || null, result: res, how: h.Termination || '',
     cls: !h.TimeControl || !base ? '' : /\//.test(h.TimeControl) ? 'daily' : est < 180 ? 'bullet' : est < 600 ? 'blitz' : 'rapid',
     tc: h.TimeControl || '', end: isNaN(t) ? Math.floor(Date.now() / 1000) : t / 1000, cc: null, pgn
@@ -804,17 +804,23 @@ $('rng').oninput = e => jumpTo(+e.target.value);
 /* ================= finished games, from Chess.com's public data service ================= */
 const G = { made: 0, asked: 0, asked2: 0, arch: [], at: 0, list: [], seen: new Set(), skipped: 0, bad: 0, busy: false, err: '', run: 0, ctl: null };
 const API = 'https://api.chess.com/pub/player/', gamesOf = u => `${API}${encodeURIComponent(u)}/games/`;
-// asks one address and returns the list it holds. Anything that is not such a list is refused.
-async function api(url, list) {
-  let r, d = null;
-  try { r = await fetch(url, { cache: 'no-cache', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.any([AbortSignal.timeout(40000), ...(G.ctl ? [G.ctl.signal] : [])]) }); }
+// asks one address of Chess.com's public data service
+async function askChess(url, signal = G.ctl && G.ctl.signal) {
+  let r;
+  try { r = await fetch(url, { cache: 'no-cache', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.any([AbortSignal.timeout(40000), ...(signal ? [signal] : [])]) }); }
   catch (e) { throw new Note(e.name === 'TimeoutError' ? 'Chess.com did not answer in time. Try again in a minute, or paste a game below.' : 'Could not reach Chess.com. Check your connection and try again, or paste a game below.'); }
   if (r.status === 404) throw new Note('Chess.com has no player with that username. Check the spelling.');
   if (r.status === 429) throw new Note('Chess.com is asking for a short pause. Try again in a minute.');
   if (!r.ok) throw new Note(`Chess.com answered with an error (${r.status}). Try again in a minute.`);
+  return r;
+}
+const madeAt = r => { const t = Date.parse(r.headers.get('last-modified')); return isNaN(t) ? Date.now() : Math.min(t, Date.now()); };   // when Chess.com wrote this copy of a list
+// asks for a list. Anything that is not such a list is refused.
+async function api(url, list, signal) {
+  const r = await askChess(url, signal); let d = null;
   try { d = await r.json(); } catch (e) { /* not data, or it broke off */ }
   if (!Array.isArray(obj(d)[list])) throw new Note('Chess.com sent an answer that this page could not read. Try again later, or paste a game below.');
-  const made = Date.parse(r.headers.get('last-modified')); d.made = isNaN(made) ? Date.now() : Math.min(made, Date.now()); return d;   // made: when Chess.com wrote this copy of the list
+  d.made = madeAt(r); return d;
 }
 function take(games) {
   let add = 0;
@@ -823,18 +829,22 @@ function take(games) {
     if (x.rules !== 'chess' || !x.pgn) { G.skipped++; continue; }
     let m = null; try { m = cleanMeta(metaFromApi(x)); } catch (e) { /* counted below */ }
     if (!m) { G.bad++; continue; }                       // a damaged entry is left out, the others still load
-    if (G.seen.has(m.id)) continue; G.seen.add(m.id); G.list.push(m); add++;
+    add += addGame(m);
   }
   G.list.sort((a, b) => b.end - a.end); return add;
+}
+function addGame(m) { if (G.seen.has(m.id)) return 0; G.seen.add(m.id); G.list.push(m); return 1; }
+// the months in which a player finished games, newest first. The answer lists addresses. Only the month is taken from them, so they cannot lead anywhere else.
+async function monthsOf(u, signal) {
+  return (await api(gamesOf(u) + 'archives', 'archives', signal)).archives.map(a => (str(a, 200).match(/\/games\/(\d{4}\/\d\d)$/) || [])[1]).filter(Boolean).reverse();
 }
 async function fetchGames() {
   const u = me(), run = ++G.run; if (!u) return;
   if (G.ctl) G.ctl.abort(); G.ctl = new AbortController();   // a new name replaces whatever was still loading
   G.busy = true; G.arch = []; G.list = []; G.seen = new Set(); G.skipped = G.bad = 0; G.err = ''; drawGames();
   try {
-    // the answer lists addresses. Only the month is taken from them, so they cannot lead anywhere else.
-    const l = (await api(gamesOf(u) + 'archives', 'archives')).archives; if (run !== G.run) return;
-    G.arch = l.map(a => (str(a, 200).match(/\/games\/(\d{4}\/\d\d)$/) || [])[1]).filter(Boolean).reverse(); G.at = 0;
+    const l = await monthsOf(u); if (run !== G.run) return;
+    G.arch = l; G.at = 0;
     await more(20);
   } catch (e) { if (run === G.run) G.err = told(e, 'The list of games could not be read. Try again in a minute.'); }
   if (run === G.run) { G.busy = false; drawGames(); }
@@ -917,6 +927,7 @@ function setUser(t) {
   if (!/^[\w-]{1,50}$/.test(u)) return say('A Chess.com username has only letters, numbers, _ and -. Check the spelling.', 8000);
   say('');
   store.set('user', u); G.made = 0; $('gl').innerHTML = ''; drawMe(); fetchGames(); show('games');
+  if (Find.wait) findGame(Find.wait);
 }
 $('uf').onsubmit = e => { e.preventDefault(); setUser($('user').value); };
 function paste(text) {
@@ -943,7 +954,125 @@ async function arrive() {
   Q.jobs = Q.jobs.filter(j => j.meta.id !== top.id); Q.jobs.unshift({ meta: top, opt: { open: true, autoplay: true } }); pump();
   if (Q.cur && Q.cur.meta.id !== top.id) say('Your new game is next in line.', 4000);
 }
-chrome.runtime.onMessage.addListener((m, from) => { if (from.id === chrome.runtime.id && obj(m).type === 'arrive') arrive(); });   // only from the extension itself
+// only the extension's own background part may ask for something. The card on Chess.com has a tab, so it is not listened to here.
+chrome.runtime.onMessage.addListener((m, from, answer) => {
+  if (from.id !== chrome.runtime.id || from.tab) return;
+  const g = obj(m).type === 'game' ? cleanRef(m.ref) : null; if (g) findGame(g); else if (obj(m).type === 'arrive') arrive();
+  answer(true);
+});
+
+/* ================= the review button on Chess.com ================= */
+const ACCESS = { origins: ['https://www.chess.com/*'] };   // card.js runs there, and only while this is allowed
+let cardOn = false;
+async function drawCard() {
+  if (!chrome.storage) {                                         // the files are new, but the browser still runs the version from before
+    $('cdt').textContent = 'This is new. To use it, open the extensions page of your browser and click the reload arrow on the Chess Lookback card.'; $('cdb').hidden = true; return;
+  }
+  const on = await chrome.permissions.contains(ACCESS), s = await chrome.storage.local.get({ auto: false }); cardOn = on;
+  $('cdt').textContent = on ? 'It is on. When a game is over, a card appears in the lower right corner of the Chess.com page.' : 'When a game is over, a small card on the Chess.com page offers the review. It does nothing while you play. Your browser asks you to allow this on www.chess.com.';
+  $('cdb').textContent = on ? 'Turn it off' : 'Turn it on'; $('cdb').className = on ? 'btn q' : 'btn'; $('cda').hidden = !on; $('cdx').checked = s.auto === true;
+}
+$('cdb').onclick = () => (cardOn ? chrome.permissions.remove(ACCESS).then(() => say('Turned off. Chess Lookback can no longer see www.chess.com.', 6000))
+  : chrome.permissions.request(ACCESS).then(ok => (ok ? say('Turned on. When a game is over, look in the lower right corner of the Chess.com page.', 9000) : say('It stays off, because the browser was not allowed to show the button on www.chess.com.', 7000)))).catch(() => say('The browser could not change this. Try again.', 6000)).then(drawCard);
+$('cdx').onchange = () => chrome.storage.local.set({ auto: $('cdx').checked });
+chrome.permissions.onAdded.addListener(drawCard); chrome.permissions.onRemoved.addListener(drawCard); if (chrome.storage) chrome.storage.onChanged.addListener(drawCard);
+
+/* ================= one game, asked for by that button ================= */
+// ref: the kind and number of the game, the names of the players, and when it ended (0 if that was before the page was opened)
+const Find = { run: 0, ctl: null, last: null, wait: null };
+const LOOKING = "Looking in Chess.com's public list...", VARIANT = 'That was a variant, such as Chess960. Only games of normal chess can be reviewed.';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function cleanRef(r) {
+  r = obj(r); const names = (Array.isArray(r.names) ? r.names : []).filter(n => /^[\w-]{1,50}$/.test(str(n, 60))).slice(0, 2);
+  return /^\d{1,15}$/.test(str(r.id, 20)) ? { kind: r.kind === 'daily' ? 'daily' : 'live', id: r.id, names, over: num(r.over, 1, 1e11) || 0 } : null;
+}
+// the box at the top of the Games screen. part: how much of the wait is over. again: the search is finished and found nothing
+function finding(title, text, part, again) {
+  $('find').hidden = !title; if (!title) return;
+  if ($('fit').textContent !== title) $('fit').textContent = title;
+  $('fip').textContent = text; $('fib').hidden = part === undefined; $('fib').firstChild.style.width = 100 * Math.min(1, part || 0) + '%'; $('fia').hidden = !again; $('fix').textContent = again ? 'Close' : 'Stop';
+}
+async function findGame(ref) {
+  const run = ++Find.run, key = `${ref.kind}-${ref.id}`, mine = () => run === Find.run, ctl = Find.ctl = new AbortController();
+  Find.last = ref; Find.wait = null; finding();
+  if (!me()) { Find.wait = ref; show('games'); return say('Enter your Chess.com username first. The review of your game starts right after that.', 9000); }   // setUser() comes back here
+  const saved = loadSaved(key), title = ref.names.length > 1 ? `Getting ${ref.names.join(' vs ')}` : 'Getting your game'; if (saved) return openGame(saved, 0);
+  if (Q.cur && Q.cur.meta.id === key && Q.cur.game) return openGame(Q.cur.game, 0);
+  show('games'); finding(title, LOOKING);
+  let m = null, head = 'The game was not found', why = ref.over ? "Chess.com's public list does not have this game yet. That can take from a few minutes to 12 hours. To review it now, copy the game on Chess.com and paste it here."
+    : "This game is not in Chess.com's public lists. A new game can take from a few minutes to 12 hours to appear there. Aborted games and games against the computer never do. You can also copy the game on Chess.com and paste it here.";
+  const note = (text, part) => { if (mine()) finding(title, text, part); };
+  try {
+    while (G.busy && !ctl.signal.aborted) await sleep(100);
+    m = G.list.find(x => x.id === key) || await search(ref, key, ctl.signal, note);
+    if (!m && ref.names.length && !ref.names.some(n => n.toLowerCase() === me())) m = await search({ ...ref, names: [] }, key, ctl.signal, note);   // in case the page showed other names, your own lists too
+  }
+  catch (e) { head = 'The review could not start'; why = told(e, "Chess.com's public list could not be read. Try again in a minute."); }
+  if (ctl.signal.aborted) return;                                // you pressed Stop
+  if (!mine()) { if (m) enqueue(m); return; }                    // you asked for another game in the meantime, so this one is rated in the background
+  if (!m) return finding(head, why, undefined, true);
+  finding(); reviewNow(m);
+}
+/* Chess.com keeps one list of finished games per player and month, once as data and once as a PGN file, and one per player and
+   time control. It writes a list when somebody asks for it, and then gives everybody that same copy for hours. So after a game
+   your own list is often too old, but your opponent's is usually new. A new copy holds every game that ended 12 seconds ago or
+   earlier. After a few rematches in a row all copies can be too old. Then the game has to be pasted. */
+async function search(ref, key, signal, note) {
+  const names = ref.names.map(n => n.toLowerCase()), u = !names.length || names.includes(me()) ? me() : names[0], other = names.find(n => n !== u), id = +ref.id;
+  const list = async (who, what) => { const d = await api(gamesOf(who) + what, 'games', signal); return { made: d.made, games: d.games, hit: d.games.find(x => idOf(obj(x).url) === key) }; };
+  const gone = e => { if (/no player/.test(told(e, ''))) return []; throw e; };   // a closed account. The other player's lists may still have the game
+  const give = x => {
+    if (typeof x.rules === 'string' && x.rules !== 'chess') throw new Note(VARIANT);
+    let m = null; try { m = cleanMeta(metaFromApi(x)); } catch (e) { /* below */ } if (!m) throw new Note('That game could not be read.');
+    return m;
+  };
+  if (!ref.over) {                                               // an older game: a few monthly lists are enough, because the numbers of the games grow with time
+    const months = u === me() && G.arch.length ? [...G.arch] : await monthsOf(u, signal).catch(gone); let lo = 0, hi = months.length - 1, i = 0, newer = !months.length;
+    for (let n = 0; n < 16 && lo <= hi; n++) {
+      const l = await list(u, months[i]); if (l.hit) return give(l.hit);
+      const ids = l.games.map(x => idOf(obj(x).url)).filter(k => k && k.startsWith(ref.kind)).map(k => +k.split('-')[1]);
+      if (ref.kind === 'daily') lo++;                            // daily games last for weeks, so their numbers say little. These lists are read one after the other
+      else if (!ids.length) { months.splice(i, 1); hi--; }
+      else if (id > Math.max(...ids)) { if (!i) { newer = true; break; } hi = i - 1; }
+      else if (id < Math.min(...ids)) lo = i + 1; else break;
+      i = ref.kind === 'daily' ? lo : (lo + hi) >> 1;
+    }
+    if (!newer) return null;
+  }
+  const month = monthOf(ref.over ? ref.over * 1000 : Date.now()), tc = ref.kind === 'live' && (G.list.find(m => mySide(m) && m.cls !== 'daily' && /^\d+(\+\d+)?$/.test(m.tc)) || {}).tc;
+  const ways = [other && (() => list(other, month)), ref.over && other && (() => inFile(other)), ref.over && other && (() => inFile(u)), u === me() && tc && (() => list(u, `live/${tc.split('+')[0]}/${tc.split('+')[1] || 0}`)), () => list(u, month)];
+  // the PGN file has no game numbers. There the game is known by its two players and the second it ended. A file from before the
+  // game ended is of no use, and a game that is already known under another number is the one before, not this one.
+  const inFile = async who => {
+    const f = await askChess(`${gamesOf(who)}${month}/pgn`, signal), made = madeAt(f), pair = [...names].sort().join(' '), known = new Set(G.list.filter(m => m.id !== key).map(m => m.end)); let hit = null;
+    if (made > ref.over * 1000) for (const t of (await f.text()).split(/\n\n(?=\[Event )/)) {
+      const h = k => (t.match(new RegExp(`^\\[${k} "([^"\\n]{0,200})"\\]`, 'm')) || [])[1] || '', end = Date.parse(`${h('EndDate').replace(/\./g, '-')}T${h('EndTime')}Z`) / 1000;
+      if (Math.abs(end - ref.over) < 9 && !known.has(end) && h('Link').includes(`/game/${ref.kind}/`) && [h('White'), h('Black')].map(n => n.toLowerCase()).sort().join(' ') === pair) hit = t;
+    }
+    if (hit && /^\[Variant "(?!Standard)/m.test(hit)) throw new Note(VARIANT);
+    return { made, hit, file: true };
+  };
+  let from = Date.now(), until = ref.over ? ref.over * 1000 + 16000 : 0;
+  for (const way of ways) {
+    if (!way) continue;
+    while (Date.now() < until && !signal.aborted) { note("A game that has just ended needs about 15 seconds until it is in Chess.com's public list.", (Date.now() - from) / (until - from)); await sleep(200); }
+    if (signal.aborted) return null;
+    note(LOOKING); let l;
+    l = await way().catch(gone);
+    if (l.hit) { const m = l.file ? { ...metaFromPgn(l.hit), id: key, url: `https://www.chess.com/game/${ref.kind}/${ref.id}` } : give(l.hit); addGame(m); G.list.sort((a, b) => b.end - a.end); return m; }
+    from = Date.now();                                           // a copy from before the game ended says nothing. If a newer one does not have the game either, Chess.com needs a little longer this time
+    until = (ref.over ? l.made > ref.over * 1000 + 12000 : from - l.made < 60000) ? from + 15000 : 0;
+  }
+  return null;
+}
+// ahead of everything else that waits, with the board on the screen at once
+function reviewNow(m) {
+  let g; try { g = makeGame(m); } catch (e) { return say('That game could not be read, so it was not reviewed.', 8000); }
+  openGame(g, 0); Q.jobs = Q.jobs.filter(j => j.meta.id !== m.id); Q.jobs.unshift({ meta: m, opt: { open: true, autoplay: true, game: g } }); pump();
+  if (Q.cur && Q.cur.meta.id !== m.id) say('That game is next in line.', 4000);
+}
+$('fix').onclick = () => { Find.run++; if (Find.ctl) Find.ctl.abort(); finding(); };
+$('fia').onclick = () => { if (Find.last) findGame({ ...Find.last, over: 0 }); };
 
 /* ================= progress ================= */
 const P = { cls: '', n: 25 };
@@ -1000,7 +1129,8 @@ function wireP() {
   $('rs').onclick = () => $('rf').click();
   $('da').onclick = () => {
     if (!confirm('Delete your username, all reviews and all settings from this browser? This cannot be undone.')) return;
-    Q.stop = true; Q.jobs = []; localStorage.clear(); location.replace('app.html');
+    Q.stop = true; Q.jobs = []; localStorage.clear();
+    Promise.allSettled(chrome.storage ? [chrome.storage.local.clear(), chrome.permissions.remove(ACCESS)] : []).then(() => location.replace('app.html'));   // also turns off the button on Chess.com
   };
   $('rf').onchange = async e => {
     const f = e.target.files[0], no = 'That file is not a backup from this page.'; if (!f) return;
@@ -1090,6 +1220,7 @@ function start() {
   const g = makeGame(SAMPLE.meta); g.evals = openE(SAMPLE.e); g.done = true; g.sample = true; relabel(g); SAMPLE = g; openGame(g, 31);
   show('games'); setTimeout(addCauses, 1500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = TITLE; });
-  const icon = new URLSearchParams(location.search).has('icon'); history.replaceState(null, '', 'app.html');   // so that a reload does not start a review again
-  if (icon) arrive();
+  const q = new URLSearchParams(location.search), [kind, id] = (q.get('game') || '').split('-'), ref = cleanRef({ kind, id, names: q.getAll('name'), over: +q.get('over') });
+  history.replaceState(null, '', 'app.html'); drawCard();        // so that a reload does not start a review again
+  if (ref) findGame(ref); else if (q.has('icon')) arrive();
 }
