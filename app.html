@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chess Lookback</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="app/style.css">
+</head><body>
+<header class="top">
+  <h1><img src="icons/48.png" alt="" width="26" height="26">Chess Lookback</h1>
+  <nav role="tablist" aria-label="Screens">
+    <button role="tab" id="t-board" aria-selected="true">Review</button>
+    <button role="tab" id="t-games" aria-selected="false">Games</button>
+    <button role="tab" id="t-progress" aria-selected="false">Progress</button>
+  </nav>
+  <div id="job" hidden role="status"><span id="jobt"></span><span class="bar"><i id="jobb"></i></span><button class="tl" id="jobx">Stop</button></div>
+  <div class="tr">
+    <button class="tl" id="gd">Guide</button>
+    <div class="me" id="me" hidden><span>Player <b id="men"></b></span><button class="tl" id="mee">Change</button></div>
+    <form id="uf" hidden><label for="user">Chess.com username</label><input class="fld" id="user" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="60" required><button class="btn">Load games</button></form>
+  </div>
+</header>
+<div id="msg" hidden role="alert"><span id="msgt"></span><button class="tl" id="msgx">Close</button></div>
+
+<main>
+<section id="v-board" aria-label="Review">
+  <div class="stage">
+    <div class="wrap">
+      <div class="strip" id="st"></div>
+      <div class="row"><div class="ev" id="ev"><i></i><b></b></div><div class="board" id="bd" role="img" aria-label="Chess board"></div></div>
+      <div class="strip" id="sb"></div>
+      <div class="scrub"><span class="trk"><i id="fill"></i></span><span class="dots" id="dots"></span><input type="range" id="rng" min="0" max="1" value="0" aria-label="Position in the game"></div>
+    </div>
+    <div class="ctl">
+      <button id="prev" title="Back one move (left arrow)" aria-label="Back one move"><svg viewBox="0 0 20 20"><path d="M14 4v12L5.500 10z"/></svg></button>
+      <button id="play" title="Play or pause (space)"></button>
+      <button id="next" title="Forward one move (right arrow)" aria-label="Forward one move"><svg viewBox="0 0 20 20"><path d="M6 4v12l8.500-6z"/></svg></button>
+      <button id="key" title="Jump to the next turning point (K)"><i>Next </i>turning point</button>
+      <select id="speed" aria-label="Playback speed" title="Playback speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="1.75">1.75x</option><option value="3">3x</option></select>
+      <button id="flip" title="Turn the board around (F)">Flip</button>
+      <button id="snd"></button>
+    </div>
+  </div>
+  <div class="side" id="side">
+    <div class="vd" id="vd" aria-live="polite"></div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Steps of the review">
+      <button role="tab" data-t="summary" aria-controls="p-summary"><b>1</b>Summary</button>
+      <button role="tab" data-t="keys" aria-controls="p-keys"><b>2</b>Turning points</button>
+      <button role="tab" data-t="improve" aria-controls="p-improve"><b>3</b>What to improve</button>
+      <button role="tab" data-t="moves" aria-controls="p-moves">All moves</button>
+    </div>
+    <div class="panes" id="panes">
+      <div class="pane" id="p-summary" role="tabpanel" aria-label="Summary"></div>
+      <div class="pane" id="p-keys" role="tabpanel" aria-label="Turning points" hidden></div>
+      <div class="pane" id="p-improve" role="tabpanel" aria-label="What to improve" hidden></div>
+    </div>
+    <div class="moves" id="p-moves" role="tabpanel" aria-label="All moves"><h3>All moves</h3><div class="mv" id="mv"></div></div>
+  </div>
+</section>
+
+<section id="v-games" hidden aria-label="Games"><div class="pg">
+  <div><h2 id="gh">Your finished games</h2><p class="mut" id="gsub"><span id="gsw"></span> <button class="lnk" id="again2">Check again</button></p>
+  </div>
+  <div id="now"><div><h3>Just finished a game?</h3><p>On Chess.com, choose Share under the finished game, open PGN and copy it.</p></div><button class="btn" id="pbtn">Paste the game</button></div>
+  <div class="fil" id="gt">
+    <label>Time control<select class="fld" id="tc"><option value="">All</option><option value="bullet">Bullet</option><option value="blitz">Blitz</option><option value="rapid">Rapid</option><option value="daily">Daily</option></select></label>
+    <label>Show<select class="fld" id="fs"><option value="">All games</option><option value="no">Not reviewed yet</option><option value="yes">Reviewed</option></select></label>
+    <label>How deep to check<select class="fld" id="level"><option value="quick">Quick</option><option value="standard">Standard</option><option value="deep">Deep (recommended)</option><option value="max">Maximum (slow)</option></select></label>
+    <button class="btn" id="rev10">Review latest 10</button><button class="btn q" id="redo" hidden></button>
+    <p class="mut" id="ld"></p>
+  </div>
+  <div id="gl"></div>
+  <div><button class="btn q" id="older" hidden>Load older games</button></div>
+  <details id="pd"><summary>Paste a game from any chess site (PGN)</summary>
+    <textarea id="pgn" aria-label="PGN text" placeholder="Paste the PGN text of a finished game here. On most chess sites you find it under Share or Download."></textarea>
+    <button class="btn" id="pgo">Review this game</button></details>
+  <p class="foot">Reviews run on your own computer and are saved in this browser. Chess Lookback is an independent, free and open-source project. It is not affiliated with, endorsed by or sponsored by Chess.com. Finished games come from Chess.com's public data service.</p>
+  <p class="foot">Built with <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish 18</a> (GPLv3), chess.js (BSD), opening names from Lichess (CC0), pieces by Colin M.L. Burnett (GPL), sounds by Kenney and rubberduck (CC0) and the Hanken Grotesk typeface (OFL). <a href="THIRD-PARTY.txt" target="_blank">Licences</a></p>
+</div></section>
+
+<section id="v-progress" hidden aria-label="Progress"><div class="pg" id="pp"></div></section>
+</main>
+
+<dialog id="guide" aria-labelledby="gdt">
+  <div class="gdh"><h2 id="gdt">How to read a review</h2><button class="btn q s" id="gdx">Close</button></div>
+  <h3>Go through it in this order</h3>
+  <ol>
+    <li><b>Summary.</b> Who won, and the moment that decided it.</li>
+    <li><b>Turning points.</b> The moves that mattered most, one at a time. Press Next to go through them.</li>
+    <li><b>What to improve.</b> Why your errors happened, and what to practise.</li>
+  </ol>
+  <h3>What the ratings mean</h3>
+  <div id="gdk"></div>
+  <h3>What the numbers mean</h3>
+  <dl class="rows">
+    <dt>Winning chances</dt><dd>How likely a player is to win from that position. 50% means the game is level.</dd>
+    <dt>Accuracy</dt><dd>How close the moves were to the engine's best, out of 100. Other sites use other formulas, so their numbers differ a little.</dd>
+    <dt>Bar by the board</dt><dd>The light part is White's chances and the dark part is Black's. The number belongs to the side that is ahead.</dd>
+    <dt>Green arrow</dt><dd>The move that would have been better.</dd>
+  </dl>
+  <h3>Right after a game</h3>
+  <ol><li>On Chess.com, choose <b>Share</b> under the finished game, open <b>PGN</b> and copy it.</li><li>Click the Chess Lookback button in the browser's toolbar. If it is not there, open the extensions menu next to the address bar and pin it.</li><li>Click <b>Paste the game</b>, or press <span id="gpv">Ctrl+V</span>. The review starts at once.</li></ol>
+  <p>Your older games are in the list on the Games screen. A new game can take from a few minutes to 12 hours to appear there.</p>
+  <h3>What the sounds mean</h3>
+  <dl class="rows">
+    <dt>One knock</dt><dd>A move. It is softer when you step back.</dd>
+    <dt>Clack, then knock</dt><dd>A capture</dd>
+    <dt>Two knocks</dt><dd>Castling, or a pawn becoming a new piece</dd>
+    <dt>Knock and high tap</dt><dd>Check</dd>
+    <dt>A piece falling over</dt><dd>Someone won. After a draw you hear two soft taps.</dd>
+  </dl>
+  <h3>Keyboard</h3>
+  <dl class="rows">
+    <dt>Left, right</dt><dd>Back or forward one move</dd>
+    <dt>Space</dt><dd>Play or pause</dd>
+    <dt>K</dt><dd>Next turning point</dd>
+    <dt>F</dt><dd>Turn the board around</dd>
+    <dt>M</dt><dd>Sounds on or off</dd>
+    <dt>Home, End</dt><dd>Start or end of the game</dd>
+  </dl>
+</dialog>
+<script src="app/core.js"></script>
+<script src="app/ui.js"></script>
+<script type="module" src="app/main.js"></script>
+</body></html>

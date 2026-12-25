@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Chess Lookback: Free Game Analysis",
+  "short_name": "Chess Lookback",
+  "version": "1.0.0",
+  "description": "Rates every move of your finished Chess.com games with Stockfish and shows what to practise. Independent, not made by Chess.com.",
+  "minimum_chrome_version": "120",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_title": "Chess Lookback", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
+  "background": { "service_worker": "background.js" },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.chess.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  }
+}
