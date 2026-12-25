@@ -909,7 +909,7 @@ $('rev10').onclick = () => {
   if (!l.length) return say('The latest 10 games here are already reviewed.', 4000); l.forEach(m => enqueue(m)); drawGames();
 };
 $('redo').onclick = () => { index().filter(x => x.v !== VERSION).reverse().forEach(x => { const r = cleanSaved(store.get('g:' + x.id, null)); if (r) enqueue(r.meta); }); drawGames(); };
-$('older').onclick = async () => { $('older').disabled = true; try { await more(30); } catch (e) { say(told(e, 'Older games could not be loaded. Try again in a minute.')); } $('older').disabled = false; drawGames(); };
+$('older').onclick = async () => { const run = G.run; $('older').disabled = true; try { await more(30); } catch (e) { if (run === G.run) say(told(e, 'Older games could not be loaded. Try again in a minute.'), 8000); } $('older').disabled = false; drawGames(); };
 $('tc').onchange = $('fs').onchange = drawGames; $('level').onchange = () => { store.set('level', $('level').value); drawGames(); };
 const Hello = { name: '' };   // a name to suggest on the welcome screen
 function setUser(t) {

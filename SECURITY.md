@@ -4,7 +4,7 @@
 
 If you find a security problem in Chess Lookback, please report it in private first.
 
-1. Open the **Security** tab of this repository and choose **Report a vulnerability**.
+1. Open the [advisories page](https://github.com/Kartik-2323/chess-lookback/security/advisories) of this repository and choose **Report a vulnerability**.
 2. If you do not see that button, [open an issue](https://github.com/Kartik-2323/chess-lookback/issues) that says only that you found a security problem. Leave out the details until we have agreed on a private way to send them.
 
 Tell us which browser you use, what you did and what happened. Fixes go into the newest version only.
