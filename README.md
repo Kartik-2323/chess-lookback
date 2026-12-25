@@ -14,7 +14,7 @@ Chess Lookback is a free browser extension. It rates every move with Stockfish 1
 - Shows each player's winning chances and accuracy
 - Finds the reasons behind your errors and suggests what to practise
 - Tracks your progress over many games
-- Offers the review right on the Chess.com page when your game is over, if you turn that on
+- Offers the review right on the Chess.com page when your game is over
 
 ## Install
 
@@ -35,7 +35,7 @@ An extension installed this way does not update by itself. To get a newer versio
 
 1. Download the ZIP again and unzip it.
 2. Copy the new files over the old ones, in the same folder as before. With Git, run `git pull` in the folder instead.
-3. On the extensions page, click the reload arrow on the Chess Lookback card.
+3. On the extensions page, click **Update** at the top, or the reload arrow on the Chess Lookback card.
 
 Your reviews stay, as long as the folder keeps its name and place. To keep a copy of them, use **Back up** on the Progress screen.
 
@@ -43,24 +43,23 @@ Your reviews stay, as long as the folder keeps its name and place. To keep a cop
 
 1. Click the Chess Lookback button in the toolbar.
 2. Enter your Chess.com username and pick a finished game.
+3. From then on, just play. When your game on Chess.com is over, a popup offers the review.
 
 You can also paste a finished game from any chess site. On Chess.com, choose **Share** under the game, open **PGN**, copy it, and click **Paste the game**.
 
-### Review button on Chess.com
+### Review popup on Chess.com
 
-This button is off until you turn it on. On the Games screen, click **Turn it on** next to "Review button on Chess.com", and choose **Allow** when the browser asks. The browser calls it "Read and change your data on www.chess.com". It uses these words for every extension that shows something on a website.
-
-From then on, a small card in the lower right corner of the Chess.com page offers the review when a game is over. It also appears when you open an older game.
+When a game on Chess.com is over, a small popup in the lower right corner of the page offers the review. It also appears when you open an older game.
 
 - While you play, it does nothing.
 - A game that has just ended needs about 15 seconds until Chess.com's public list has it.
 - After several rematches in a row against the same player, Chess.com's public lists can be too old. Then paste the game.
 - To see the review without a click, tick **Open by itself after every game**.
-- **Turn it off** takes the permission back.
+- If you do not want the popup, click **Turn it off** on the Games screen.
 
 ## Privacy
 
-When you install it, the extension asks for no access to any website. The review button on Chess.com is your choice and needs access to `www.chess.com` only. All games come from one address, `api.chess.com`, and the security policy of the extension blocks every other address. Everything else stays on your computer. See [PRIVACY.md](PRIVACY.md).
+The extension has access to one website, `www.chess.com`, because the review popup appears there. The browser calls this "Read and change your data on www.chess.com". It uses these words for every extension that shows something on a website. All games come from one address, `api.chess.com`, and the security policy of the extension blocks every other address. Everything else stays on your computer. See [PRIVACY.md](PRIVACY.md).
 
 ## Security
 
@@ -68,14 +67,14 @@ When you install it, the extension asks for no access to any website. The review
 
 ## Fair play
 
-Chess Lookback only reviews finished games. The card on Chess.com appears after Chess.com itself shows the result, and there is no engine in it. The moves come from Chess.com's public lists, which only hold finished games. A pasted game that has no result yet is refused.
+Chess Lookback only reviews finished games. The popup on Chess.com appears after Chess.com itself shows the result, and there is no engine in it. The moves come from Chess.com's public lists, which only hold finished games. A pasted game that has no result yet is refused.
 
 ## Where things are
 
 | File | What it is |
 | --- | --- |
-| `background.js` | Opens the app from the toolbar button and from the card |
-| `card.js` | The card on Chess.com. It runs only if you turn it on |
+| `background.js` | Opens the app from the toolbar button and from the popup |
+| `card.js` | The review popup on Chess.com |
 | `app/core.js` | The rating rules: move labels, accuracy, explanations |
 | `app/ui.js` | The page: board, review, games, progress, sound |
 | `app/main.js` | Loads the data and starts the page |

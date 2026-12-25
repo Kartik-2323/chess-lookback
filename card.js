@@ -1,6 +1,6 @@
-// Chess Lookback, the card on Chess.com. Copyright (C) 2026 Chess Lookback authors. Licence: GPL-3.0-or-later, see LICENSE.
+// Chess Lookback, the review popup on Chess.com. Copyright (C) 2026 Chess Lookback authors. Licence: GPL-3.0-or-later, see LICENSE.
 //
-// It runs only if you turned on "Review button on Chess.com" in the app, and only on www.chess.com.
+// It runs only on www.chess.com, and it stops when you turn it off in the app.
 // During a game it changes nothing. Once a second it looks whether Chess.com itself shows a result,
 // and only then it offers the review. It takes two things from the page: the number of the game and the names
 // of the two players. There is no engine here. The moves come from Chess.com's public data
@@ -78,4 +78,7 @@
   }
   const timer = setInterval(look, 1000);
   globalThis.lookbackCard = { stop }; look();
+  // you turned it off in the app, now or earlier
+  chrome.runtime.onMessage.addListener(m => { if (m && m.type === 'off') stop(); });
+  chrome.runtime.sendMessage({ type: 'offer' }).then(s => { if (s && !s.on) stop(); }, () => { });
 })();

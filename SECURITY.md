@@ -11,8 +11,8 @@ Tell us which browser you use, what you did and what happened. Fixes go into the
 
 ## What the extension can reach
 
-- When you install it, it has no access to any website. The review button on Chess.com is off until you turn it on. It then has access to `www.chess.com` only, and you can take that back at any time.
-- The script on the Chess.com page, `card.js`, changes nothing during a game. It cannot read your reviews or settings. It can only ask the extension to open the review of one game.
+- It has access to one website, `www.chess.com`, for the review popup. You can turn the popup off in the app, and you can take the access away in the settings of your browser.
+- The script on the Chess.com page, `card.js`, changes nothing during a game. It cannot read your reviews or settings. It can ask the extension for two things only: to open the review of one game, and to remember whether reviews open by themselves.
 - It can contact one address, `https://api.chess.com`, to read public finished games. The security policy in `manifest.json` blocks every other address for the app.
 - It has no account, no password and no server of its own. Your reviews and settings stay in your browser. Your username goes to Chess.com only, to ask for your games.
 - All of its code is in this repository. It loads no code from the internet, and websites and other extensions cannot read or control it.

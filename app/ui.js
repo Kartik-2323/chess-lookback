@@ -954,26 +954,31 @@ async function arrive() {
   Q.jobs = Q.jobs.filter(j => j.meta.id !== top.id); Q.jobs.unshift({ meta: top, opt: { open: true, autoplay: true } }); pump();
   if (Q.cur && Q.cur.meta.id !== top.id) say('Your new game is next in line.', 4000);
 }
-// only the extension's own background part may ask for something. The card on Chess.com has a tab, so it is not listened to here.
+// only the extension's own background part may ask for something. The popup on Chess.com has a tab, so it is not listened to here.
 chrome.runtime.onMessage.addListener((m, from, answer) => {
   if (from.id !== chrome.runtime.id || from.tab) return;
   const g = obj(m).type === 'game' ? cleanRef(m.ref) : null; if (g) findGame(g); else if (obj(m).type === 'arrive') arrive();
   answer(true);
 });
 
-/* ================= the review button on Chess.com ================= */
-const ACCESS = { origins: ['https://www.chess.com/*'] };   // card.js runs there, and only while this is allowed
-let cardOn = false;
+/* ================= the review popup on Chess.com ================= */
+const ACCESS = { origins: ['https://www.chess.com/*'] };   // card.js runs there, and nowhere else
+let cardOn = true, allowed = true;
 async function drawCard() {
   if (!chrome.storage) {                                         // the files are new, but the browser still runs the version from before
-    $('cdt').textContent = 'This is new. To use it, open the extensions page of your browser and click the reload arrow on the Chess Lookback card.'; $('cdb').hidden = true; return;
+    $('cdt').textContent = 'This is new. To use it, open the extensions page of your browser and click Update.'; $('cdb').hidden = true; return;
   }
-  const on = await chrome.permissions.contains(ACCESS), s = await chrome.storage.local.get({ auto: false }); cardOn = on;
-  $('cdt').textContent = on ? 'It is on. When a game is over, a card appears in the lower right corner of the Chess.com page.' : 'When a game is over, a small card on the Chess.com page offers the review. It does nothing while you play. Your browser asks you to allow this on www.chess.com.';
-  $('cdb').textContent = on ? 'Turn it off' : 'Turn it on'; $('cdb').className = on ? 'btn q' : 'btn'; $('cda').hidden = !on; $('cdx').checked = s.auto === true;
+  const s = await chrome.storage.local.get({ card: true, auto: false }); allowed = await chrome.permissions.contains(ACCESS); cardOn = allowed && s.card !== false;
+  $('cdt').textContent = cardOn ? 'It is on. When a game is over, it appears in the lower right corner of the Chess.com page.'
+    : allowed ? 'It is off. When you turn it on, it offers the review on the Chess.com page after a game. It does nothing while you play.'
+      : 'Your browser does not let it appear on www.chess.com. Click Turn it on, and choose Allow when the browser asks.';
+  $('cdb').textContent = cardOn ? 'Turn it off' : 'Turn it on'; $('cdb').className = cardOn ? 'btn q' : 'btn'; $('cda').hidden = !cardOn; $('cdx').checked = s.auto === true;
 }
-$('cdb').onclick = () => (cardOn ? chrome.permissions.remove(ACCESS).then(() => say('Turned off. Chess Lookback can no longer see www.chess.com.', 6000))
-  : chrome.permissions.request(ACCESS).then(ok => (ok ? say('Turned on. When a game is over, look in the lower right corner of the Chess.com page.', 9000) : say('It stays off, because the browser was not allowed to show the button on www.chess.com.', 7000)))).catch(() => say('The browser could not change this. Try again.', 6000)).then(drawCard);
+$('cdb').onclick = () => (allowed ? Promise.resolve(true) : chrome.permissions.request(ACCESS)).then(async ok => {
+  if (!ok) return say('It stays off, because the browser was not allowed to show it on www.chess.com.', 7000);
+  const on = !cardOn; await chrome.storage.local.set({ card: on });
+  say(on ? 'Turned on. When a game is over, look in the lower right corner of the Chess.com page.' : 'Turned off. It does not appear on Chess.com any more.', on ? 9000 : 6000);
+}).catch(() => say('The browser could not change this. Try again.', 6000)).then(drawCard);
 $('cdx').onchange = () => chrome.storage.local.set({ auto: $('cdx').checked });
 chrome.permissions.onAdded.addListener(drawCard); chrome.permissions.onRemoved.addListener(drawCard); if (chrome.storage) chrome.storage.onChanged.addListener(drawCard);
 
@@ -1130,7 +1135,8 @@ function wireP() {
   $('da').onclick = () => {
     if (!confirm('Delete your username, all reviews and all settings from this browser? This cannot be undone.')) return;
     Q.stop = true; Q.jobs = []; localStorage.clear();
-    Promise.allSettled(chrome.storage ? [chrome.storage.local.clear(), chrome.permissions.remove(ACCESS)] : []).then(() => location.replace('app.html'));   // also turns off the button on Chess.com
+    const again = () => location.replace('app.html');
+    if (chrome.storage) chrome.storage.local.remove('auto').then(again, again); else again();   // a popup on Chess.com that is off stays off
   };
   $('rf').onchange = async e => {
     const f = e.target.files[0], no = 'That file is not a backup from this page.'; if (!f) return;
